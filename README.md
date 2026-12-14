@@ -8,6 +8,8 @@ An independent, open-source Python patcher that fixes the **`0xC0000005` Access 
 
 ## Why This Exists (The Bug)
 
+**TL;DR (for non-techies):** Mountain's software expects extra add-on hardware (like a media dial or dock) that smaller keyboards like the Everest 60 don't have. When it can't find those add-ons, it accidentally saves a placeholder number instead of "nothing." Later, when you change your keyboard's lighting, the background service tries to use that placeholder as a real device, crashes immediately, and leaves the Base Camp app frozen. This patch adds a simple safety check so the service ignores those invalid placeholders instead of crashing.
+
 On keyboards without attached sub-devices (for example, **Mountain Everest 60**, which has no dock or media dial), `Everest360_USB.dll` can leave small integer device indices (`1`, `10`, `130`) in global handle pointers instead of `NULL` (`0`).
 
 When `BaseCamp.Service.exe` later sends lighting or feature commands through `hid_send_feature_report`, `hid_get_feature_report`, `hid_read`, or `hid_close`, it passes that small integer (e.g., `1`) as a `hid_device*` pointer. Dereferencing `[1 + 0x14]` (`0x00000015` in Windows' reserved zero-page) triggers an immediate `0xC0000005` Access Violation, killing `BaseCamp.Service.exe` and leaving the Base Camp UI unresponsive.
